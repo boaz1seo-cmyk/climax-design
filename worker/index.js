@@ -8,6 +8,7 @@ import { DurableObject } from "cloudflare:workers";
 const VIDEOS = new Set([
   "tel-aviv-municipality",
   "ramat-gan-smart-city",
+  "wehomize",
   "light-rail",
   "btkn-open",
   "maccabi-healthcare",

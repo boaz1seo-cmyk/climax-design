@@ -1095,15 +1095,19 @@ a.contact-icons__link {
   padding: 0;
   cursor: pointer;
 }
-/* two featured films on the first row, the rest three per row */
+/* two featured films on the first row, then three per row, and four in the
+   last row, so that 12 films leave no gaps */
 @media (min-width: 961px) {
   .video-grid {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(12, 1fr);
   }
   .video-tile {
-    grid-column: span 2;
+    grid-column: span 4;
   }
   .video-tile--featured {
+    grid-column: span 6;
+  }
+  .video-tile:nth-child(n + 9) {
     grid-column: span 3;
   }
 }
