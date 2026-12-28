@@ -1,5 +1,11 @@
 {% macro videoGallery(lang) %}
 {% set items = [
+  { file: "tel-aviv-municipality.mp4", featured: true, he: "עיריית תל אביב-יפו: העתיד כבר כאן. בערך.", en: "Tel Aviv-Yafo Municipality: The Future Is Here. Sort Of",
+    descHe: "סרט AI הומוריסטי לאגף טכנולוגיות ומערכות מידע: פח שהעיר יודעת מתי הוא יגלוש, מונית אווירית לחוג קראטה, ושלט חניה אחד שגם הבינה המלאכותית מתקשה לפענח.",
+    descEn: "A humorous AI film for the city's IT division: a bin the city knows is about to overflow, an air taxi from karate class, and one parking sign even AI struggles to decipher." },
+  { file: "ramat-gan-smart-city.mp4", featured: true, he: "עיריית רמת גן: מעיר חכמה לעיר בינה", en: "Ramat Gan Municipality: From Smart City to AI City",
+    descHe: "סרט AI שמציג איך הבינה המלאכותית משרתת את תושבי רמת גן: נציג קולי, ניתוח תשובות משיתוף ציבור, מפות חום לניקיון העיר ועוזרת אישית באפליקציה העירונית.",
+    descEn: "An AI film showing how artificial intelligence serves Ramat Gan's residents: a voice agent, public feedback analysis, heat maps for city cleaning, and a personal assistant in the municipal app." },
   { file: "light-rail.mp4", he: "רכבת קלה", en: "Light Rail" },
   { file: "btkn-open.mp4", he: "BTKN Open", en: "BTKN Open" },
   { file: "maccabi-healthcare.mp4", he: "מכבי שירותי בריאות", en: "Maccabi Healthcare" },
@@ -12,14 +18,17 @@
 ] %}
 <div class="video-grid" data-animate-group>
   {% for item in items %}
-  <button class="video-tile" type="button" data-video-trigger
-    data-video-src="/assets/video/gallery/{{ item.file }}"
+  <button class="video-tile{{ ' video-tile--featured' if item.featured }}" type="button" data-video-trigger
+    data-video-id="{{ item.file | replace('.mp4', '') }}"
+    data-video-src="/assets/video/gallery/{{ item.file | replace('.mp4', '') }}/index.m3u8"
     data-video-title="{{ item.he if lang == 'he' else item.en }}"
+    {% if item.descHe %}data-video-desc="{{ item.descHe if lang == 'he' else item.descEn }}"{% endif %}
     data-animate-item>
     <img class="video-tile__poster" src="/assets/img/gallery/{{ item.file | replace('.mp4', '.jpg') }}" alt="" loading="lazy">
     <span class="video-tile__play" aria-hidden="true">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
     </span>
+    <span class="video-tile__likes" data-video-tile-likes hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.900 3.600 4.500 7 4.500c2.100 0 3.900 1.200 5 3 1.100-1.800 2.900-3 5-3 3.400 0 5.600 3.400 4.300 6.800-1.800 4.600-9.300 9.200-9.300 9.200z"/></svg><span data-n></span><span class="visually-hidden">{{ 'לייקים' if lang == 'he' else 'likes' }}</span></span>
     <span class="video-tile__caption">
       <span class="video-tile__caption-he">{{ item.he }}</span>
       <span class="video-tile__caption-en">{{ item.en }}</span>
@@ -34,7 +43,18 @@
     <button class="video-lightbox__close" type="button" data-video-lightbox-close aria-label="{{ 'סגירה' if lang == 'he' else 'Close' }}">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6L18 18M18 6L6 18"/></svg>
     </button>
-    <video data-video-lightbox-player controls playsinline controlsList="nodownload" oncontextmenu="return false"></video>
+    <video data-video-lightbox-player controls playsinline controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback oncontextmenu="return false"></video>
+    <div class="video-lightbox__info">
+      <div class="video-lightbox__text">
+        <h3 class="video-lightbox__title" data-video-lightbox-title></h3>
+        <p class="video-lightbox__desc" data-video-lightbox-desc hidden></p>
+      </div>
+      <button class="video-like" type="button" data-video-like aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.900 3.600 4.500 7 4.500c2.100 0 3.900 1.200 5 3 1.100-1.800 2.900-3 5-3 3.400 0 5.600 3.400 4.300 6.800-1.800 4.600-9.300 9.200-9.300 9.200z"/></svg>
+        <span>{{ 'אהבתי' if lang == 'he' else 'Like' }}</span>
+        <span class="video-like__count" data-video-like-count></span>
+      </button>
+    </div>
   </div>
 </div>
 {% endmacro %}

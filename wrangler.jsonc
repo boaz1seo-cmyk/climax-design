@@ -1,7 +1,13 @@
 {
   "name": "climax-design",
+  "main": "worker/index.js",
   "compatibility_date": "2025-01-01",
   "assets": {
-    "directory": "_site"
-  }
+    "directory": "_site",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "LIKES", "class_name": "VideoLikes" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VideoLikes"] }]
 }

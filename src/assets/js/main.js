@@ -18,29 +18,169 @@
   var lightbox = document.querySelector("[data-video-lightbox]");
   if (lightbox) {
     var lightboxPlayer = lightbox.querySelector("[data-video-lightbox-player]");
+    var lightboxTitle = lightbox.querySelector("[data-video-lightbox-title]");
+    var lightboxDesc = lightbox.querySelector("[data-video-lightbox-desc]");
+    var likeBtn = lightbox.querySelector("[data-video-like]");
+    var likeCount = lightbox.querySelector("[data-video-like-count]");
+    var videoTriggers = document.querySelectorAll("[data-video-trigger]");
     var lastTrigger = null;
+    var currentVideo = null;
+    var hls = null;
+    var hlsLoading = null;
 
-    var openLightbox = function (src, title, trigger) {
-      lastTrigger = trigger || null;
-      lightboxPlayer.setAttribute("src", src);
-      if (title) lightboxPlayer.setAttribute("aria-label", title);
+    /* The films are served as short stream segments, so there is no single
+       video file behind the player to save. */
+    var loadHls = function () {
+      if (window.Hls) return Promise.resolve();
+      if (!hlsLoading) {
+        hlsLoading = new Promise(function (resolve, reject) {
+          var s = document.createElement("script");
+          s.src = "/assets/js/vendor/hls.light.min.js";
+          s.onload = resolve;
+          s.onerror = function () {
+            hlsLoading = null;
+            reject();
+          };
+          document.head.appendChild(s);
+        });
+      }
+      return hlsLoading;
+    };
+
+    var playStream = function (src) {
+      var playNative = function () {
+        lightboxPlayer.setAttribute("src", src);
+        lightboxPlayer.play().catch(function () {});
+      };
+      loadHls().then(function () {
+        if (lightbox.hidden || lightboxPlayer.getAttribute("data-stream") !== src) return;
+        if (!window.Hls.isSupported()) return playNative();
+        if (hls) hls.destroy();
+        hls = new window.Hls({ maxBufferLength: 20 });
+        hls.loadSource(src);
+        hls.attachMedia(lightboxPlayer);
+        lightboxPlayer.play().catch(function () {});
+      }, playNative);
+    };
+
+    /* Likes: hidden unless the counter answers, so nobody gets a dead button */
+    var likes = null;
+    var visitorId = null;
+    var getVisitor = function () {
+      if (visitorId) return visitorId;
+      try {
+        visitorId = localStorage.getItem("climax-visitor");
+      } catch (e) {}
+      if (!visitorId) {
+        var bytes = window.crypto.getRandomValues(new Uint8Array(16));
+        visitorId = Array.prototype.map
+          .call(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); })
+          .join("");
+        try {
+          localStorage.setItem("climax-visitor", visitorId);
+        } catch (e) {}
+      }
+      return visitorId;
+    };
+
+    var renderLikes = function () {
+      if (!likes) return;
+      videoTriggers.forEach(function (trigger) {
+        var badge = trigger.querySelector("[data-video-tile-likes]");
+        var n = likes.counts[trigger.getAttribute("data-video-id")] || 0;
+        if (!badge) return;
+        badge.hidden = !n;
+        badge.querySelector("[data-n]").textContent = n;
+      });
+      if (!likeBtn || !currentVideo) return;
+      var count = likes.counts[currentVideo] || 0;
+      likeBtn.hidden = false;
+      likeBtn.setAttribute("aria-pressed", likes.mine[currentVideo] ? "true" : "false");
+      likeCount.textContent = count || "";
+    };
+
+    fetch("/api/likes", { headers: { "x-visitor": getVisitor() } })
+      .then(function (r) {
+        if (!r.ok) throw new Error();
+        return r.json();
+      })
+      .then(function (data) {
+        likes = { counts: data.counts, mine: {} };
+        data.mine.forEach(function (id) { likes.mine[id] = true; });
+        renderLikes();
+      })
+      .catch(function () {});
+
+    if (likeBtn) {
+      likeBtn.addEventListener("click", function () {
+        var id = currentVideo;
+        if (!likes || !id || likeBtn.disabled) return;
+        var was = !!likes.mine[id];
+        var before = likes.counts[id] || 0;
+        likes.mine[id] = !was;
+        likes.counts[id] = Math.max(0, before + (was ? -1 : 1));
+        likeBtn.disabled = true;
+        renderLikes();
+        fetch("/api/likes", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ video: id, visitor: getVisitor(), liked: !was }),
+        })
+          .then(function (r) {
+            if (!r.ok) throw new Error();
+            return r.json();
+          })
+          .then(function (data) { likes.counts[id] = data.count; })
+          .catch(function () {
+            likes.mine[id] = was;
+            likes.counts[id] = before;
+          })
+          .then(function () {
+            likeBtn.disabled = false;
+            renderLikes();
+          });
+      });
+    }
+
+    var openLightbox = function (trigger) {
+      var src = trigger.getAttribute("data-video-src");
+      var title = trigger.getAttribute("data-video-title") || "";
+      var desc = trigger.getAttribute("data-video-desc") || "";
+      lastTrigger = trigger;
+      currentVideo = trigger.getAttribute("data-video-id");
+      lightboxTitle.textContent = title;
+      lightboxDesc.textContent = desc;
+      lightboxDesc.hidden = !desc;
+      lightboxPlayer.setAttribute("aria-label", title);
+      lightboxPlayer.setAttribute("data-stream", src);
       lightbox.hidden = false;
-      lightboxPlayer.play().catch(function () {});
-      lightbox.querySelector("[data-video-lightbox-close]").focus();
+      renderLikes();
+      playStream(src);
+      lightbox.querySelector(".video-lightbox__close").focus();
     };
 
     var closeLightbox = function () {
       lightboxPlayer.pause();
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
       lightboxPlayer.removeAttribute("src");
+      lightboxPlayer.removeAttribute("data-stream");
       lightboxPlayer.load();
       lightbox.hidden = true;
+      currentVideo = null;
       if (lastTrigger) lastTrigger.focus();
     };
 
-    document.querySelectorAll("[data-video-trigger]").forEach(function (trigger) {
+    videoTriggers.forEach(function (trigger) {
       trigger.addEventListener("click", function () {
-        openLightbox(trigger.getAttribute("data-video-src"), trigger.getAttribute("data-video-title"), trigger);
+        openLightbox(trigger);
       });
+    });
+
+    lightbox.addEventListener("contextmenu", function (e) {
+      e.preventDefault();
     });
 
     lightbox.querySelectorAll("[data-video-lightbox-close]").forEach(function (btn) {

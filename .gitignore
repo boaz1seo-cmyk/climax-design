@@ -4,3 +4,4 @@ _site/
 assets/videos/
 .DS_Store
 .claude/settings.local.json
+video-masters/

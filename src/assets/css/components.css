@@ -1095,6 +1095,18 @@ a.contact-icons__link {
   padding: 0;
   cursor: pointer;
 }
+/* two featured films on the first row, the rest three per row */
+@media (min-width: 961px) {
+  .video-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .video-tile {
+    grid-column: span 2;
+  }
+  .video-tile--featured {
+    grid-column: span 3;
+  }
+}
 .video-tile__poster {
   position: absolute;
   inset: 0;
@@ -1193,9 +1205,93 @@ a.contact-icons__link {
 }
 .video-lightbox__panel video {
   width: 100%;
-  max-height: 80vh;
+  max-height: 66vh;
   display: block;
   background: #000;
+}
+.video-lightbox__info {
+  color: var(--c-white-pure);
+  text-align: start;
+  padding-block-start: var(--space-sm);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-lg);
+}
+@media (max-width: 640px) {
+  .video-lightbox__info {
+    flex-direction: column;
+  }
+}
+.video-like {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: 2.75rem;
+  padding-inline: var(--space-sm);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--c-white-pure);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.video-like[hidden],
+.video-tile__likes[hidden] {
+  display: none;
+}
+.video-like svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.video-like:hover {
+  border-color: var(--c-white-pure);
+}
+.video-like[aria-pressed="true"] {
+  background: var(--c-red);
+  border-color: var(--c-red);
+}
+.video-like[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.video-like__count:empty {
+  display: none;
+}
+.video-tile__likes {
+  position: absolute;
+  inset-block-start: var(--space-xs);
+  inset-inline-end: var(--space-xs);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  padding: var(--space-3xs) var(--space-2xs);
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--c-white-pure);
+  font-size: var(--step-small);
+  font-weight: 700;
+}
+.video-tile__likes svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+.video-lightbox__title {
+  font-size: var(--step-h3);
+  font-weight: 700;
+}
+.video-lightbox__desc {
+  margin-block-start: var(--space-3xs);
+  max-width: 48rem;
+  font-size: var(--step-body);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.8);
 }
 .video-lightbox__close {
   position: absolute;
